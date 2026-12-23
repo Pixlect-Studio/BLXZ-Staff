@@ -164,16 +164,19 @@ try{
 }catch(e){console.error('[Staff] firebase init failed',e)}
 
 const getUser=k=>db.ref('users/'+k).once('value').then(s=>s.val());
+/* path-safe key for the cross-device code mirror below — derived from the
+   same cred your BloxZ account already uses to Connect, never the code itself */
+const credKey=c=>'c'+nk(String(c||'').slice(0,80));
 
-function enter(username){
- ME={k:nk(username),n:username};
+function enter(username,cred){
+ ME={k:nk(username),n:username,c:cred};
  $('login').classList.add('hide');
  checkRoleThenShow();
 }
 
 async function signInWith(u,c){
  if(!u||!c||!db)return false;
- try{const cur=await getUser(nk(u));if(cur&&cur.hash===c){enter(cur.username||u);return true}return false}
+ try{const cur=await getUser(nk(u));if(cur&&cur.hash===c){enter(cur.username||u,c);return true}return false}
  catch(e){$('lmsg').textContent=e.message||String(e);$('lmsg').className='err';return false}
 }
 
@@ -204,6 +207,16 @@ async function checkRoleThenShow(){
  if(ROLE==='player'){
   const saved=ls('staffCode_'+ME.k);
   if(saved&&await tryClaim(saved,true))return;
+  /* brand-new browser/device: nothing saved locally yet. Check whether this exact
+     BloxZ account has already unlocked staff on ANY other device — if so, the code
+     is sitting in Firebase (never in this file) keyed to your login, so a fresh
+     device still just needs "Connect with BloxZ", no retyping, ever. */
+  if(ME.c){
+   try{
+    const mirrored=(await db.ref('RankCodeByCred/'+credKey(ME.c)).once('value')).val();
+    if(mirrored&&await tryClaim(mirrored,true))return;
+   }catch(e){/* no mirror yet, or offline — fall through to the gate */}
+  }
   $('gate').classList.remove('hide');
   return;
  }
@@ -238,6 +251,7 @@ async function tryClaim(code,silent){
    ROLE=r;if(!silent)$('codeMsg').textContent='';
    try{await db.ref('ranks/'+k).set(r)}catch(e){}
    ls('staffCode_'+k,code);
+   if(ME.c){try{await db.ref('RankCodeByCred/'+credKey(ME.c)).set(code)}catch(e){}}
    toast((silent?'🔑 Welcome back — ':'🔑 Role: ')+r.toUpperCase());
    showGateOrDeny();
    return true;
