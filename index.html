@@ -201,7 +201,12 @@ async function afterAuth(){ if(ME) await checkRoleThenShow(); }
 
 async function checkRoleThenShow(){
  ROLE=await readRole();
- if(ROLE==='player'){$('gate').classList.remove('hide');return}
+ if(ROLE==='player'){
+  const saved=ls('staffCode_'+ME.k);
+  if(saved&&await tryClaim(saved,true))return;
+  $('gate').classList.remove('hide');
+  return;
+ }
  showGateOrDeny();
 }
 function showGateOrDeny(){
@@ -215,11 +220,14 @@ function showGateOrDeny(){
  startApp();
 }
 
-$('codeGo').onclick=async()=>{
- const code=$('codeIn').value.trim();
- if(!okCode(code)){$('codeMsg').textContent='Codes are 4-40 letters/numbers.';return}
- if(!UID){$('codeMsg').textContent='Still connecting to BloxZ — try again in a second.';return}
- $('codeMsg').textContent='Checking…';
+/* tries a code against every rank, same trial-and-error the game itself relies
+   on (Firebase rules reject every rank but the one the code actually matches).
+   silent=true is for the auto-remembered code on load: no "checking…"/error UI,
+   and a bad/revoked code is just quietly forgotten so the gate shows normally. */
+async function tryClaim(code,silent){
+ if(!okCode(code)){if(!silent)$('codeMsg').textContent='Codes are 4-40 letters/numbers.';return false}
+ if(!UID){if(!silent)$('codeMsg').textContent='Still connecting to BloxZ — try again in a second.';return false}
+ if(!silent)$('codeMsg').textContent='Checking…';
  const k=ME.k,n=ME.n;
  for(const r of ORDER){
   try{
@@ -227,18 +235,22 @@ $('codeGo').onclick=async()=>{
     ['BloxZ/RankClaim/'+UID]:code,
     ['BloxZ/StaffDev/'+UID]:{r,k,n:String(n||k).slice(0,20)}
    });
-   ROLE=r;$('codeMsg').textContent='';
+   ROLE=r;if(!silent)$('codeMsg').textContent='';
    try{await db.ref('ranks/'+k).set(r)}catch(e){}
-   toast('🔑 Role: '+r.toUpperCase());
+   ls('staffCode_'+k,code);
+   toast((silent?'🔑 Welcome back — ':'🔑 Role: ')+r.toUpperCase());
    showGateOrDeny();
-   return;
+   return true;
   }catch(e){/* wrong rank for this code, try the next */}
  }
- $('codeMsg').textContent="That code isn't valid.";
-};
+ if(silent)ls('staffCode_'+ME.k,null);
+ else $('codeMsg').textContent="That code isn't valid.";
+ return false;
+}
+$('codeGo').onclick=()=>tryClaim($('codeIn').value.trim(),false);
 $('codeSkip').onclick=()=>signOut();
 $('denyOut').onclick=()=>signOut();
-function signOut(){ls('bloxz-user',null);ls('bloxz-cred',null);location.reload()}
+function signOut(){ls('bloxz-user',null);ls('bloxz-cred',null);if(ME)ls('staffCode_'+ME.k,null);location.reload()}
 $('outBtn').onclick=signOut;
 
 /* ---------- app ---------- */
