@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>BLXZ-Staff</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23263238'/%3E%3Cpath d='M50 14 L82 28 V50 C82 70 68 84 50 90 C32 84 18 70 18 50 V28 Z' fill='%23ffb300'/%3E%3Ctext x='50' y='62' font-size='40' text-anchor='middle' fill='%23263238' font-family='sans-serif' font-weight='900'%3E!%3C/text%3E%3C/svg%3E">
+<style>
+:root{--bg:#1a1d29;--pan:#232738;--card:#2b3042;--acc:#ffb300;--blue:#3a86ff;--red:#ff5252;--grn:#23a55a;--txt:#e8eaf0;--mut:#9aa0b4;--grad:linear-gradient(135deg,#ffb300,#ff7043)}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+button{font-family:inherit;cursor:pointer}
+.hide{display:none!important}
+.btn{border:0;border-radius:10px;padding:12px 18px;font-weight:800;background:var(--card);color:var(--txt)}
+.btn.acc{background:var(--grad);color:#1a1200}
+.btn.red{background:var(--red);color:#fff}
+.btn.grn{background:var(--grn);color:#fff}
+.card{background:var(--pan);border:1px solid #333a52;border-radius:16px;padding:16px;margin-bottom:14px}
+input,select{background:#1a1d29;border:1px solid #3a4160;border-radius:9px;color:var(--txt);padding:10px 12px;font-size:15px;width:100%}
+#net{position:fixed;top:0;left:0;right:0;background:#b71c1c;color:#fff;text-align:center;padding:6px;font-weight:700;font-size:13px;z-index:999}
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#20242f;color:#fff;padding:12px 18px;border-radius:12px;font-weight:700;box-shadow:0 10px 30px rgba(0,0,0,.4);z-index:1000;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90vw;text-align:center}
+#toast.show{opacity:1}
+
+#login{min-height:100vh;display:grid;place-items:center;padding:20px}
+#login .box{width:min(420px,92vw);background:var(--pan);border-radius:20px;padding:30px 26px;text-align:center;box-shadow:0 30px 70px rgba(0,0,0,.5)}
+#login .logo{width:64px;height:64px;border-radius:16px;margin:0 auto 10px}
+#login h1{margin:4px 0 2px;font-size:22px}
+#login p.sub{color:var(--mut);margin:0 0 20px;font-size:14px;line-height:1.5}
+#lbz{width:100%;padding:14px;font-size:16px}
+#lmsg{min-height:20px;margin-top:12px;font-size:13px;color:var(--mut)}
+#lmsg.ok{color:var(--grn)}
+#lmsg.err{color:var(--red)}
+
+#gate{min-height:100vh;display:grid;place-items:center;padding:20px}
+#gate .box{width:min(440px,92vw);background:var(--pan);border-radius:20px;padding:28px 24px;text-align:center}
+#gate input{text-align:center;font-weight:800;letter-spacing:2px;text-transform:uppercase;margin:14px 0}
+#deny{min-height:100vh;display:grid;place-items:center;padding:20px;text-align:center}
+#deny .box{width:min(440px,92vw);background:var(--pan);border-radius:20px;padding:30px 24px}
+
+#app{max-width:720px;margin:0 auto;padding:18px 16px 60px}
+.topbar{display:flex;align-items:center;gap:10px;padding:10px 4px 18px;flex-wrap:wrap}
+.topbar img{width:36px;height:36px;border-radius:10px}
+.topbar .ttl{font-weight:900;font-size:18px;flex:1}
+.badge{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;font-weight:900;font-size:12px}
+.muted{color:var(--mut);font-size:13px}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.row>*{flex:1;min-width:120px}
+h2{font-size:16px;margin:0 0 10px}
+.plook{margin-top:12px}
+.pcard{display:flex;flex-direction:column;gap:8px}
+.pline{display:flex;justify-content:space-between;gap:10px;font-size:14px;padding:6px 0;border-bottom:1px solid #333a52}
+.pline:last-child{border-bottom:0}
+.pline b{color:var(--mut);font-weight:600}
+.tag{padding:2px 8px;border-radius:7px;font-weight:800;font-size:12px}
+.tag.ok{background:rgba(35,165,90,.18);color:#6ee89a}
+.tag.bad{background:rgba(255,82,82,.18);color:#ff8a80}
+.actions{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.actions>*{flex:1}
+</style>
+</head>
+<body>
+<div id="net" class="hide">⚠️ Reconnecting…</div>
+
+<div id="login">
+ <div class="box">
+  <img class="logo" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23263238'/%3E%3Cpath d='M50 14 L82 28 V50 C82 70 68 84 50 90 C32 84 18 70 18 50 V28 Z' fill='%23ffb300'/%3E%3Ctext x='50' y='62' font-size='40' text-anchor='middle' fill='%23263238' font-family='sans-serif' font-weight='900'%3E!%3C/text%3E%3C/svg%3E">
+  <h1>BLXZ-Staff</h1>
+  <p class="sub">Owner, Developer &amp; Admin only.<br>Sign-in only works by connecting your real BloxZ account — there's no separate password here.</p>
+  <button class="btn acc" id="lbz">🔗 Connect with BloxZ</button>
+  <div id="lmsg"></div>
+ </div>
+</div>
+
+<div id="gate" class="hide">
+ <div class="box">
+  <div style="font-size:40px">🔑</div>
+  <h2 style="font-size:20px;margin:6px 0">Enter your staff code</h2>
+  <p class="muted">The same rank code you'd type into 🔑 CODE in BloxZ. This unlocks staff actions for this browser only, exactly like signing into BloxZ on a new device.</p>
+  <input id="codeIn" placeholder="RANK CODE" maxlength="40">
+  <button class="btn acc" id="codeGo" style="width:100%">Unlock</button>
+  <div id="codeMsg" class="muted" style="margin-top:10px;min-height:18px"></div>
+  <button class="btn" id="codeSkip" style="margin-top:10px;background:none;color:var(--mut)">Sign out</button>
+ </div>
+</div>
+
+<div id="deny" class="hide">
+ <div class="box">
+  <div style="font-size:40px">⛔</div>
+  <h2 style="margin:8px 0">Owner, Developer or Admin only</h2>
+  <p class="muted" id="denyMsg">This device's rank (<b id="denyRole"></b>) can't open the staff panel. If you're staff, enter your real rank code; otherwise this app isn't for you.</p>
+  <button class="btn" id="denyOut">Sign out</button>
+ </div>
+</div>
+
+<div id="app" class="hide">
+ <div class="topbar">
+  <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23263238'/%3E%3Cpath d='M50 14 L82 28 V50 C82 70 68 84 50 90 C32 84 18 70 18 50 V28 Z' fill='%23ffb300'/%3E%3Ctext x='50' y='62' font-size='40' text-anchor='middle' fill='%23263238' font-family='sans-serif' font-weight='900'%3E!%3C/text%3E%3C/svg%3E">
+  <div class="ttl">BLXZ-Staff <span id="meBadge" class="badge" style="margin-left:6px"></span></div>
+  <button class="btn" id="outBtn" style="padding:8px 12px">Sign out</button>
+ </div>
+
+ <div class="card">
+  <h2>🔍 Player lookup</h2>
+  <div class="row">
+   <input id="pSearch" placeholder="Username">
+   <button class="btn acc" id="pGo" style="flex:0 0 auto">Search</button>
+  </div>
+  <div id="pResult" class="plook"></div>
+ </div>
+
+ <div class="card" id="maintCard">
+  <h2>🛠️ Maintenance mode</h2>
+  <p class="muted">Owner and Developer only. Blocks players from starting games with a banner message.</p>
+  <div id="maintState" class="muted" style="margin-bottom:10px">Checking…</div>
+  <div class="row">
+   <input id="maintMsg" placeholder="Message shown to players (optional)">
+   <button class="btn red" id="maintOn" style="flex:0 0 auto">Turn ON</button>
+   <button class="btn grn" id="maintOff" style="flex:0 0 auto">Turn OFF</button>
+  </div>
+ </div>
+
+ <div class="card">
+  <p class="muted" style="margin:0">Suspensions, ranks and maintenance here write to the exact same BloxZ database paths as the in-game <code>/susp</code>, <code>/unsusp</code> and <code>/maintenance</code> commands — anything you do here shows up in the game instantly, and vice versa.</p>
+ </div>
+</div>
+
+<div id="toast"></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script>
+(function(){
+'use strict';
+/* BLXZ-Staff — a companion app to BloxZ (pixlect-studios.com).
+   Owner/Developer/Admin only. Sign-in is ONLY "Connect with BloxZ" (no separate
+   password). Staff write-permissions (suspend/maintenance) come from entering
+   your real rank code here, exactly like BloxZ does per-device — this app
+   can't grant itself staff rights, it uses the same database rules the game does. */
+
+const SITE='https://www.bloxz.pixlect-studios.com/';
+const SITE_ORIGINS=[new URL(SITE).origin,'https://bloxz.pixlect-studios.com'];
+const FBC={apiKey:"AIzaSyBd64rDBVLAgK9HxLmxd5uauBMxQtpUE5c",authDomain:"racing-gamer-giga.firebaseapp.com",databaseURL:"https://racing-gamer-giga-default-rtdb.firebaseio.com",projectId:"racing-gamer-giga",storageBucket:"racing-gamer-giga.firebasestorage.app",messagingSenderId:"780868062717",appId:"1:780868062717:web:5a752c32628116aa7fdd94"};
+
+const $=id=>document.getElementById(id);
+const nk=n=>String(n||'').toLowerCase().replace(/[.#$\[\]\/\s]/g,'_');
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ls=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){return null}};
+let toastT=null;function toast(t){const e=$('toast');e.textContent=t;e.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('show'),3200)}
+
+let FB=null,raw=null,db=null,UID=null,ME=null,ROLE='player';
+const RK={player:0,helper:1,mod:2,admin:3,developer:4,owner:5};
+const RC={owner:'#ff5252',admin:'#ffb300',developer:'#ab47bc',mod:'#42a5f5',helper:'#66bb6a',player:'#9aa0b4'};
+const ORDER=['owner','developer','admin','mod','helper'];
+const okCode=c=>/^[A-Za-z0-9_\-]{4,40}$/.test(c);
+const isODA=()=>['owner','developer','admin'].includes(ROLE);
+const isOD=()=>ROLE==='owner'||ROLE==='developer';
+
+try{
+ FB=firebase;FB.initializeApp(FBC);raw=FB.database();
+ db={ref:p=>raw.ref(p[0]==='.'?p:'BloxZ/'+p.replace(/^[a-z]/,c=>c.toUpperCase()))};
+ const A=FB.auth();A.onAuthStateChanged(u=>{UID=u?u.uid:null;if(UID)afterAuth()});
+ if(!A.currentUser)A.signInAnonymously().catch(e=>console.warn('[Staff] anon sign-in failed',e&&e.code||e));
+ raw.ref('.info/connected').on('value',s=>{$('net').classList.toggle('hide',!!s.val())});
+}catch(e){console.error('[Staff] firebase init failed',e)}
+
+const getUser=k=>db.ref('users/'+k).once('value').then(s=>s.val());
+/* path-safe key for the cross-device code mirror below — derived from the
+   same cred your BloxZ account already uses to Connect, never the code itself */
+const credKey=c=>'c'+nk(String(c||'').slice(0,80));
+
+function enter(username,cred){
+ ME={k:nk(username),n:username,c:cred};
+ $('login').classList.add('hide');
+ checkRoleThenShow();
+}
+
+async function signInWith(u,c){
+ if(!u||!c||!db)return false;
+ try{const cur=await getUser(nk(u));if(cur&&cur.hash===c){enter(cur.username||u,c);return true}return false}
+ catch(e){$('lmsg').textContent=e.message||String(e);$('lmsg').className='err';return false}
+}
+
+$('lbz').onclick=async()=>{
+ const u=ls('bloxz-user'),c=ls('bloxz-cred');
+ if(u&&c&&await signInWith(u,c))return;
+ const w=window.open(SITE+'?connect=1','bloxzConnect','width=520,height=720');
+ if(!w){$('lmsg').textContent='Allow pop-ups for this site so BloxZ can connect your account.';$('lmsg').className='err';return}
+ $('lmsg').textContent='Log in to BloxZ in the window that opened, then tap Allow.';$('lmsg').className='';
+};
+addEventListener('message',e=>{
+ const d=e.data;if(!d||d.blxz!=='auth')return;
+ if(SITE_ORIGINS.indexOf(e.origin)<0&&e.origin!==location.origin)return;
+ const u=String(d.u||''),c=String(d.cred||'');if(!u||!c)return;
+ ls('bloxz-user',u);ls('bloxz-cred',c);
+ signInWith(u,c);
+});
+
+/* ---------- rank-code gate (same mechanism BloxZ itself uses per device) ---------- */
+async function readRole(){
+ if(!UID)return 'player';
+ try{const v=(await db.ref('staffDev/'+UID).once('value')).val();return (v&&v.r)||'player'}catch(e){return 'player'}
+}
+async function afterAuth(){ if(ME) await checkRoleThenShow(); }
+
+async function checkRoleThenShow(){
+ ROLE=await readRole();
+ if(ROLE==='player'){
+  const saved=ls('staffCode_'+ME.k);
+  if(saved&&await tryClaim(saved,true))return;
+  /* brand-new browser/device: nothing saved locally yet. Check whether this exact
+     BloxZ account has already unlocked staff on ANY other device — if so, the code
+     is sitting in Firebase (never in this file) keyed to your login, so a fresh
+     device still just needs "Connect with BloxZ", no retyping, ever. */
+  if(ME.c){
+   try{
+    const mirrored=(await db.ref('RankCodeByCred/'+credKey(ME.c)).once('value')).val();
+    if(mirrored&&await tryClaim(mirrored,true))return;
+   }catch(e){/* no mirror yet, or offline — fall through to the gate */}
+  }
+  $('gate').classList.remove('hide');
+  return;
+ }
+ showGateOrDeny();
+}
+function showGateOrDeny(){
+ $('gate').classList.add('hide');
+ if(!isODA()){
+  $('denyRole').textContent=ROLE;
+  $('deny').classList.remove('hide');
+  return;
+ }
+ $('deny').classList.add('hide');
+ startApp();
+}
+
+/* tries a code against every rank, same trial-and-error the game itself relies
+   on (Firebase rules reject every rank but the one the code actually matches).
+   silent=true is for the auto-remembered code on load: no "checking…"/error UI,
+   and a bad/revoked code is just quietly forgotten so the gate shows normally. */
+async function tryClaim(code,silent){
+ if(!okCode(code)){if(!silent)$('codeMsg').textContent='Codes are 4-40 letters/numbers.';return false}
+ if(!UID){if(!silent)$('codeMsg').textContent='Still connecting to BloxZ — try again in a second.';return false}
+ if(!silent)$('codeMsg').textContent='Checking…';
+ const k=ME.k,n=ME.n;
+ for(const r of ORDER){
+  try{
+   await db.ref('').update({
+    ['BloxZ/RankClaim/'+UID]:code,
+    ['BloxZ/StaffDev/'+UID]:{r,k,n:String(n||k).slice(0,20)}
+   });
+   ROLE=r;if(!silent)$('codeMsg').textContent='';
+   try{await db.ref('ranks/'+k).set(r)}catch(e){}
+   ls('staffCode_'+k,code);
+   if(ME.c){try{await db.ref('RankCodeByCred/'+credKey(ME.c)).set(code)}catch(e){}}
+   toast((silent?'🔑 Welcome back — ':'🔑 Role: ')+r.toUpperCase());
+   showGateOrDeny();
+   return true;
+  }catch(e){/* wrong rank for this code, try the next */}
+ }
+ if(silent)ls('staffCode_'+ME.k,null);
+ else $('codeMsg').textContent="That code isn't valid.";
+ return false;
+}
+$('codeGo').onclick=()=>tryClaim($('codeIn').value.trim(),false);
+$('codeSkip').onclick=()=>signOut();
+$('denyOut').onclick=()=>signOut();
+function signOut(){ls('bloxz-user',null);ls('bloxz-cred',null);if(ME)ls('staffCode_'+ME.k,null);location.reload()}
+$('outBtn').onclick=signOut;
+
+/* ---------- app ---------- */
+function startApp(){
+ $('meBadge').textContent=ROLE.toUpperCase();
+ $('meBadge').style.background=RC[ROLE]+'30';
+ $('meBadge').style.color=RC[ROLE];
+ $('app').classList.remove('hide');
+ $('maintCard').classList.toggle('hide',!isOD());
+ if(isOD())loadMaint();
+}
+
+async function doLookup(){
+ const name=$('pSearch').value.trim();
+ const box=$('pResult');
+ if(!name){box.innerHTML='';return}
+ const k=nk(name);
+ box.innerHTML='<p class="muted">Looking up…</p>';
+ let u,rank,ver,susp,warn;
+ try{
+  [u,rank,ver,susp,warn]=await Promise.all([
+   db.ref('users/'+k).once('value').then(s=>s.val()),
+   db.ref('ranks/'+k).once('value').then(s=>s.val()),
+   db.ref('verified/'+k).once('value').then(s=>s.val()),
+   db.ref('susp/'+k).once('value').then(s=>s.val()),
+   db.ref('warnings/'+k).once('value').then(s=>s.val())
+  ]);
+ }catch(e){box.innerHTML='<p class="muted">'+esc(e.message||String(e))+'</p>';return}
+ if(!u){box.innerHTML='<p class="muted">No account called "'+esc(name)+'".</p>';return}
+ const r=rank||'player';
+ const isSusp=susp&&susp.until>Date.now();
+ const wc=warn?Object.keys(warn).length:0;
+ box.innerHTML=`<div class="pcard">
+  <div class="pline"><b>Username</b> <span>${esc(u.username||name)}</span></div>
+  <div class="pline"><b>Rank</b> <span class="tag" style="background:${RC[r]}30;color:${RC[r]}">${r.toUpperCase()}</span></div>
+  <div class="pline"><b>Verified</b> <span class="tag ${ver?'ok':'bad'}">${ver?'✔ Yes':'No'}</span></div>
+  <div class="pline"><b>Suspended</b> <span class="tag ${isSusp?'bad':'ok'}">${isSusp?('Until '+new Date(susp.until).toLocaleString()):'No'}</span></div>
+  <div class="pline"><b>Warnings</b> <span>${wc}</span></div>
+  ${isSusp?'<div class="pline"><b>Reason</b> <span>'+esc(susp.reason||'')+'</span></div>':''}
+  </div>
+  <div class="actions" id="pActions"></div>`;
+ const act=$('pActions');
+ if(!isODA())return; // overall panel is already ODA-gated, this is belt-and-braces
+ if(RK[r]>=RK[ROLE]&&k!==ME.k){act.innerHTML='<p class="muted">That player outranks or matches you — can\'t act on them.</p>';return}
+ if(isSusp){
+  const un=document.createElement('button');un.className='btn grn';un.textContent='Lift suspension';
+  un.onclick=async()=>{try{await db.ref('susp/'+k).remove();toast('Lifted suspension on '+(u.username||name));doLookup()}catch(e){toast(e.message||String(e))}};
+  act.appendChild(un);
+ }else{
+  const dur=document.createElement('input');dur.placeholder='1d 2h 30m';dur.style.flex='1 1 100px';
+  const rsn=document.createElement('input');rsn.placeholder='Reason';rsn.style.flex='2 1 160px';
+  const go=document.createElement('button');go.className='btn red';go.textContent='Suspend';go.style.flex='0 0 auto';
+  go.onclick=async()=>{
+   const ms=parseDur(dur.value);
+   if(!ms){toast('Give a duration like "1d 2h" or "30m"');return}
+   const reason=(rsn.value||'No reason given').slice(0,200);
+   try{
+    const until=Date.now()+ms;
+    await db.ref('susp/'+k).set({name:u.username||name,until,reason,by:ME.n,at:Date.now()});
+    try{await db.ref('warnings/'+k).push({type:'suspend',reason,by:ME.n,until,ts:Date.now()})}catch(e){}
+    toast('⛔ Suspended '+(u.username||name));doLookup();
+   }catch(e){toast(e.message||String(e))}
+  };
+  act.appendChild(dur);act.appendChild(rsn);act.appendChild(go);
+ }
+}
+function parseDur(s){
+ s=String(s||'').trim();if(!s)return 0;
+ let ms=0;const re=/(\d+)\s*(d|h|m)/gi;let m,any=false;
+ while((m=re.exec(s))){any=true;const n=+m[1];const u=m[2].toLowerCase();ms+=u==='d'?n*86400000:u==='h'?n*3600000:n*60000}
+ return any?ms:0;
+}
+$('pGo').onclick=doLookup;
+$('pSearch').onkeydown=e=>{if(e.key==='Enter')doLookup()};
+
+async function loadMaint(){
+ try{
+  const v=(await db.ref('settings/maintenance').once('value')).val();
+  $('maintState').textContent=v&&v.on?('🔴 ON — "'+(v.msg||'')+'"'):'🟢 OFF';
+ }catch(e){$('maintState').textContent=e.message||String(e)}
+}
+$('maintOn').onclick=async()=>{
+ try{await db.ref('settings/maintenance').set({on:true,msg:$('maintMsg').value.slice(0,160),by:ME.n,at:Date.now()});toast('Maintenance ON');loadMaint()}
+ catch(e){toast(e.message||String(e))}
+};
+$('maintOff').onclick=async()=>{
+ try{await db.ref('settings/maintenance').set({on:false,by:ME.n,at:Date.now()});toast('Maintenance OFF');loadMaint()}
+ catch(e){toast(e.message||String(e))}
+};
+
+/* restore saved connection on load */
+(async()=>{const u=ls('bloxz-user'),c=ls('bloxz-cred');if(u&&c)await signInWith(u,c)})();
+})();
+</script>
+</body>
+</html>
