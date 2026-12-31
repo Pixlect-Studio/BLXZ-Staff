@@ -355,6 +355,10 @@ $('maintOff').onclick=async()=>{
  catch(e){toast(e.message||String(e))}
 };
 
+/* embedded mode (e.g. BLXZ Hub's BLXZ Staff tab) can hand in a saved login via
+   window.BLXZ_EMBED, same shape BLXZ-Connect already accepts - seed it in before the normal
+   saved-login restore below so it signs in automatically, no second prompt */
+try{const EMB=window.BLXZ_EMBED;if(EMB&&EMB.u&&EMB.cred){ls('bloxz-user',EMB.u);ls('bloxz-cred',EMB.cred)}}catch(e){}
 /* restore saved connection on load */
 (async()=>{const u=ls('bloxz-user'),c=ls('bloxz-cred');if(u&&c)await signInWith(u,c)})();
 })();
