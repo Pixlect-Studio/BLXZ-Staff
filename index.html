@@ -20,16 +20,6 @@ input,select{background:#1a1d29;border:1px solid #3a4160;border-radius:9px;color
 #toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#20242f;color:#fff;padding:12px 18px;border-radius:12px;font-weight:700;box-shadow:0 10px 30px rgba(0,0,0,.4);z-index:1000;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90vw;text-align:center}
 #toast.show{opacity:1}
 
-#login{min-height:100vh;display:grid;place-items:center;padding:20px}
-#login .box{width:min(420px,92vw);background:var(--pan);border-radius:20px;padding:30px 26px;text-align:center;box-shadow:0 30px 70px rgba(0,0,0,.5)}
-#login .logo{width:64px;height:64px;border-radius:16px;margin:0 auto 10px}
-#login h1{margin:4px 0 2px;font-size:22px}
-#login p.sub{color:var(--mut);margin:0 0 20px;font-size:14px;line-height:1.5}
-#lbz{width:100%;padding:14px;font-size:16px}
-#lmsg{min-height:20px;margin-top:12px;font-size:13px;color:var(--mut)}
-#lmsg.ok{color:var(--grn)}
-#lmsg.err{color:var(--red)}
-
 #gate{min-height:100vh;display:grid;place-items:center;padding:20px}
 #gate .box{width:min(440px,92vw);background:var(--pan);border-radius:20px;padding:28px 24px;text-align:center}
 #gate input{text-align:center;font-weight:800;letter-spacing:2px;text-transform:uppercase;margin:14px 0}
@@ -60,21 +50,11 @@ h2{font-size:16px;margin:0 0 10px}
 <body>
 <div id="net" class="hide">⚠️ Reconnecting…</div>
 
-<div id="login">
- <div class="box">
-  <img class="logo" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23263238'/%3E%3Cpath d='M50 14 L82 28 V50 C82 70 68 84 50 90 C32 84 18 70 18 50 V28 Z' fill='%23ffb300'/%3E%3Ctext x='50' y='62' font-size='40' text-anchor='middle' fill='%23263238' font-family='sans-serif' font-weight='900'%3E!%3C/text%3E%3C/svg%3E">
-  <h1>BLXZ-Staff</h1>
-  <p class="sub">Owner, Developer &amp; Admin only.<br>Sign-in only works by connecting your real BloxZ account — there's no separate password here.</p>
-  <button class="btn acc" id="lbz">🔗 Connect with BloxZ</button>
-  <div id="lmsg"></div>
- </div>
-</div>
-
 <div id="gate" class="hide">
  <div class="box">
   <div style="font-size:40px">🔑</div>
   <h2 style="font-size:20px;margin:6px 0">Enter your staff code</h2>
-  <p class="muted">The same rank code you'd type into 🔑 CODE in BloxZ. This unlocks staff actions for this browser only, exactly like signing into BloxZ on a new device.</p>
+  <p class="muted">The same rank code you'd type into 🔑 CODE in BloxZ. No BloxZ account or password needed here — the code alone unlocks this app, and gives you a staff name like 🔨-42 (Owner just shows 👑).</p>
   <input id="codeIn" placeholder="RANK CODE" maxlength="40">
   <button class="btn acc" id="codeGo" style="width:100%">Unlock</button>
   <div id="codeMsg" class="muted" style="margin-top:10px;min-height:18px"></div>
@@ -132,13 +112,14 @@ h2{font-size:16px;margin:0 0 10px}
 (function(){
 'use strict';
 /* BLXZ-Staff — a companion app to BloxZ (pixlect-studios.com).
-   Owner/Developer/Admin only. Sign-in is ONLY "Connect with BloxZ" (no separate
-   password). Staff write-permissions (suspend/maintenance) come from entering
-   your real rank code here, exactly like BloxZ does per-device — this app
-   can't grant itself staff rights, it uses the same database rules the game does. */
+   Owner/Developer/Admin only. No BloxZ account, no password, ever — the only
+   credential is your real rank code (same one you'd type into 🔑 CODE in
+   BloxZ). This app can't grant itself staff rights: it tries the code against
+   the same database rules the game itself enforces. Since there's no BloxZ
+   account behind it, each code gets a throwaway on-device identity instead of
+   a username: a rank badge plus a random 2-digit number (owner just shows the
+   crown, nothing else). */
 
-const SITE='https://www.bloxz.pixlect-studios.com/';
-const SITE_ORIGINS=[new URL(SITE).origin,'https://bloxz.pixlect-studios.com'];
 const FBC={apiKey:"AIzaSyBd64rDBVLAgK9HxLmxd5uauBMxQtpUE5c",authDomain:"racing-gamer-giga.firebaseapp.com",databaseURL:"https://racing-gamer-giga-default-rtdb.firebaseio.com",projectId:"racing-gamer-giga",storageBucket:"racing-gamer-giga.firebasestorage.app",messagingSenderId:"780868062717",appId:"1:780868062717:web:5a752c32628116aa7fdd94"};
 
 const $=id=>document.getElementById(id);
@@ -151,6 +132,7 @@ let FB=null,raw=null,db=null,UID=null,ME=null,ROLE='player';
 const RK={player:0,helper:1,mod:2,admin:3,developer:4,owner:5};
 const RC={owner:'#ff5252',admin:'#ffb300',developer:'#ab47bc',mod:'#42a5f5',helper:'#66bb6a',player:'#9aa0b4'};
 const ORDER=['owner','developer','admin','mod','helper'];
+const BADGE={owner:'👑',developer:'🛠️',admin:'🛡️',mod:'🔨',helper:'🤝'};
 const okCode=c=>/^[A-Za-z0-9_\-]{4,40}$/.test(c);
 const isODA=()=>['owner','developer','admin'].includes(ROLE);
 const isOD=()=>ROLE==='owner'||ROLE==='developer';
@@ -163,64 +145,22 @@ try{
  raw.ref('.info/connected').on('value',s=>{$('net').classList.toggle('hide',!!s.val())});
 }catch(e){console.error('[Staff] firebase init failed',e)}
 
-const getUser=k=>db.ref('users/'+k).once('value').then(s=>s.val());
-/* path-safe key for the cross-device code mirror below — derived from the
-   same cred your BloxZ account already uses to Connect, never the code itself */
-const credKey=c=>'c'+nk(String(c||'').slice(0,80));
-
-function enter(username,cred){
- ME={k:nk(username),n:username,c:cred};
- $('login').classList.add('hide');
- checkRoleThenShow();
-}
-
-async function signInWith(u,c){
- if(!u||!c||!db)return false;
- try{const cur=await getUser(nk(u));if(cur&&cur.hash===c){enter(cur.username||u,c);return true}return false}
- catch(e){$('lmsg').textContent=e.message||String(e);$('lmsg').className='err';return false}
-}
-
-$('lbz').onclick=async()=>{
- const u=ls('bloxz-user'),c=ls('bloxz-cred');
- if(u&&c&&await signInWith(u,c))return;
- const w=window.open(SITE+'?connect=1','bloxzConnect','width=520,height=720');
- if(!w){$('lmsg').textContent='Allow pop-ups for this site so BloxZ can connect your account.';$('lmsg').className='err';return}
- $('lmsg').textContent='Log in to BloxZ in the window that opened, then tap Allow.';$('lmsg').className='';
-};
-addEventListener('message',e=>{
- const d=e.data;if(!d||d.blxz!=='auth')return;
- if(SITE_ORIGINS.indexOf(e.origin)<0&&e.origin!==location.origin)return;
- const u=String(d.u||''),c=String(d.cred||'');if(!u||!c)return;
- ls('bloxz-user',u);ls('bloxz-cred',c);
- signInWith(u,c);
-});
+/* a random on-device identity, generated once and kept in this browser profile
+   only - never a BloxZ username, so there's nothing to connect or sign into */
+function devKey(){let k=ls('staffDevKey');if(!k){k='dev_'+Array.from(crypto.getRandomValues(new Uint8Array(8))).map(b=>b.toString(16).padStart(2,'0')).join('');ls('staffDevKey',k)}return k}
+function pickNum(){let n=ls('staffNum');if(n==null){n=String(Math.floor(Math.random()*100)).padStart(2,'0');ls('staffNum',n)}return n}
+function labelFor(r){return r==='owner'?BADGE.owner+' Owner':BADGE[r]+'-'+pickNum()}
 
 /* ---------- rank-code gate (same mechanism BloxZ itself uses per device) ---------- */
-async function readRole(){
- if(!UID)return 'player';
- try{const v=(await db.ref('staffDev/'+UID).once('value')).val();return (v&&v.r)||'player'}catch(e){return 'player'}
-}
-async function afterAuth(){ if(ME) await checkRoleThenShow(); }
-
-async function checkRoleThenShow(){
- ROLE=await readRole();
- if(ROLE==='player'){
-  const saved=ls('staffCode_'+ME.k);
-  if(saved&&await tryClaim(saved,true))return;
-  /* brand-new browser/device: nothing saved locally yet. Check whether this exact
-     BloxZ account has already unlocked staff on ANY other device — if so, the code
-     is sitting in Firebase (never in this file) keyed to your login, so a fresh
-     device still just needs "Connect with BloxZ", no retyping, ever. */
-  if(ME.c){
-   try{
-    const mirrored=(await db.ref('RankCodeByCred/'+credKey(ME.c)).once('value')).val();
-    if(mirrored&&await tryClaim(mirrored,true))return;
-   }catch(e){/* no mirror yet, or offline — fall through to the gate */}
-  }
-  $('gate').classList.remove('hide');
-  return;
- }
- showGateOrDeny();
+async function afterAuth(){
+ if(!UID)return;
+ try{
+  const v=(await db.ref('staffDev/'+UID).once('value')).val();
+  if(v&&v.r){ROLE=v.r;ME={k:v.k,n:v.n};showGateOrDeny();return}
+ }catch(e){/* offline on first load - fall through to the local code cache below */}
+ const saved=ls('staffCode');
+ if(saved&&await tryClaim(saved,true))return;
+ $('gate').classList.remove('hide');
 }
 function showGateOrDeny(){
  $('gate').classList.add('hide');
@@ -241,35 +181,40 @@ async function tryClaim(code,silent){
  if(!okCode(code)){if(!silent)$('codeMsg').textContent='Codes are 4-40 letters/numbers.';return false}
  if(!UID){if(!silent)$('codeMsg').textContent='Still connecting to BloxZ — try again in a second.';return false}
  if(!silent)$('codeMsg').textContent='Checking…';
- const k=ME.k,n=ME.n;
+ const k=devKey();
  for(const r of ORDER){
   try{
+   const n=labelFor(r);
    await db.ref('').update({
     ['BloxZ/RankClaim/'+UID]:code,
-    ['BloxZ/StaffDev/'+UID]:{r,k,n:String(n||k).slice(0,20)}
+    ['BloxZ/StaffDev/'+UID]:{r,k,n}
    });
-   ROLE=r;if(!silent)$('codeMsg').textContent='';
+   ROLE=r;ME={k,n};if(!silent)$('codeMsg').textContent='';
    try{await db.ref('ranks/'+k).set(r)}catch(e){}
-   ls('staffCode_'+k,code);
-   if(ME.c){try{await db.ref('RankCodeByCred/'+credKey(ME.c)).set(code)}catch(e){}}
+   ls('staffCode',code);
    toast((silent?'🔑 Welcome back — ':'🔑 Role: ')+r.toUpperCase());
    showGateOrDeny();
    return true;
   }catch(e){/* wrong rank for this code, try the next */}
  }
- if(silent)ls('staffCode_'+ME.k,null);
+ if(silent)ls('staffCode',null);
  else $('codeMsg').textContent="That code isn't valid.";
  return false;
 }
 $('codeGo').onclick=()=>tryClaim($('codeIn').value.trim(),false);
+$('codeIn').onkeydown=e=>{if(e.key==='Enter')$('codeGo').click()};
 $('codeSkip').onclick=()=>signOut();
 $('denyOut').onclick=()=>signOut();
-function signOut(){ls('bloxz-user',null);ls('bloxz-cred',null);if(ME)ls('staffCode_'+ME.k,null);location.reload()}
+function signOut(){
+ try{if(UID)db.ref('staffDev/'+UID).remove()}catch(e){}
+ ls('staffCode',null);ls('staffNum',null);
+ location.reload();
+}
 $('outBtn').onclick=signOut;
 
 /* ---------- app ---------- */
 function startApp(){
- $('meBadge').textContent=ROLE.toUpperCase();
+ $('meBadge').textContent=(ME&&ME.n)||ROLE.toUpperCase();
  $('meBadge').style.background=RC[ROLE]+'30';
  $('meBadge').style.color=RC[ROLE];
  $('app').classList.remove('hide');
@@ -355,12 +300,6 @@ $('maintOff').onclick=async()=>{
  catch(e){toast(e.message||String(e))}
 };
 
-/* embedded mode (e.g. BLXZ Hub's BLXZ Staff tab) can hand in a saved login via
-   window.BLXZ_EMBED, same shape BLXZ-Connect already accepts - seed it in before the normal
-   saved-login restore below so it signs in automatically, no second prompt */
-try{const EMB=window.BLXZ_EMBED;if(EMB&&EMB.u&&EMB.cred){ls('bloxz-user',EMB.u);ls('bloxz-cred',EMB.cred)}}catch(e){}
-/* restore saved connection on load */
-(async()=>{const u=ls('bloxz-user'),c=ls('bloxz-cred');if(u&&c)await signInWith(u,c)})();
 })();
 </script>
 </body>
